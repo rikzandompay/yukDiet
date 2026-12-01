@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yukdiet
+      POSTGRES_PASSWORD: yukdiet_dev_password
+      POSTGRES_DB: yukdiet
+    ports:
+      - "5434:5432"
+    volumes:
+      - yukdiet_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yukdiet -d yukdiet"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://yukdiet:yukdiet_dev_password@postgres:5432/yukdiet
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./firebase-service-account.json:/app/firebase-service-account.json:ro
+
+volumes:
+  yukdiet_pg_data:

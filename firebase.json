@@ -1,0 +1,14 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "yukDiet",
+        "supportEmail": "rizkan433@gmail.com",
+        "authorizedRedirectUris": [
+          "https://yukdiet-647e8.firebaseapp.com/__/auth/handler",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}
