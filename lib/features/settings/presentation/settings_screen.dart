@@ -59,7 +59,12 @@ class SettingsScreen extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.xxxxl,
+          ),
           children: [
             Row(
               children: [
@@ -70,7 +75,9 @@ class SettingsScreen extends ConsumerWidget {
                       context.canPop() ? context.pop() : context.go('/home'),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Text('Pengaturan', style: AppTextStyles.titleLg()),
+                Expanded(
+                  child: Text('Pengaturan', style: AppTextStyles.titleLg()),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -243,10 +250,16 @@ class _InfoRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTextStyles.bodySm()),
-          Text(value, style: AppTextStyles.titleSm()),
+          Expanded(child: Text(label, style: AppTextStyles.bodySm())),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AppTextStyles.titleSm(),
+            ),
+          ),
         ],
       ),
     );

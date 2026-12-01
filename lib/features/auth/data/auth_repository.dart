@@ -130,12 +130,16 @@ class AuthRepository {
 
   Future<void> signOut() async {
     try {
-      await _apiClient.post('/api/v1/auth/logout');
+      await _apiClient
+          .post('/api/v1/auth/logout')
+          .timeout(const Duration(seconds: 3));
     } catch (_) {}
-    await _fcmService.clearDeviceToken();
+    try {
+      await _fcmService.clearDeviceToken().timeout(const Duration(seconds: 2));
+    } catch (_) {}
     await _notifications.cancelAll();
     try {
-      await _googleSignIn.signOut();
+      await _googleSignIn.signOut().timeout(const Duration(seconds: 3));
     } catch (_) {}
     await _storage.clearSession();
   }

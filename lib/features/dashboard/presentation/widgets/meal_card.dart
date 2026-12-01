@@ -55,10 +55,13 @@ class MealCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        entry.mealType.labelId,
-                        style: AppTextStyles.label(
-                          color: AppColors.primaryDeep,
+                      Flexible(
+                        child: Text(
+                          entry.mealType.labelId,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.label(
+                            color: AppColors.primaryDeep,
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),

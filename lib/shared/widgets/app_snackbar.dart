@@ -7,6 +7,22 @@ import '../../core/constants/app_text_styles.dart';
 class AppSnackbar {
   AppSnackbar._();
 
+  static final GlobalKey<ScaffoldMessengerState> messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  static ScaffoldMessengerState? _resolve(BuildContext? context) {
+    final global = messengerKey.currentState;
+    if (global != null) return global;
+    if (context != null && context.mounted) {
+      return ScaffoldMessenger.maybeOf(context);
+    }
+    return null;
+  }
+
+  static void hide([BuildContext? context]) {
+    _resolve(context)?.hideCurrentSnackBar();
+  }
+
   static void show(
     BuildContext context,
     String message, {
@@ -14,7 +30,7 @@ class AppSnackbar {
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final messenger = _resolve(context);
     if (messenger == null) return;
 
     messenger.hideCurrentSnackBar();

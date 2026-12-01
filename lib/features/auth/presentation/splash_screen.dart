@@ -21,6 +21,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Timer? _minHoldTimer;
   Timer? _dotTimer;
   bool _minHoldElapsed = false;
+  bool _disableAnimations = false;
+  bool _navigated = false;
   int _activeDot = 0;
 
   @override
@@ -32,9 +34,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _tryNavigate(ref.read(authControllerProvider));
     });
     _dotTimer = Timer.periodic(const Duration(milliseconds: 350), (_) {
-      if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+      if (!mounted || _disableAnimations) return;
       setState(() => _activeDot = (_activeDot + 1) % 3);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _disableAnimations = MediaQuery.disableAnimationsOf(context);
   }
 
   @override
@@ -45,7 +53,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   void _tryNavigate(AsyncValue<AuthUser?> authAsync) {
-    if (!mounted || !_minHoldElapsed || authAsync.isLoading) return;
+    if (!mounted || _navigated || !_minHoldElapsed || authAsync.isLoading) {
+      return;
+    }
+    _navigated = true;
     final user = authAsync.valueOrNull;
     if (user == null) {
       context.go('/auth/login');
@@ -59,13 +70,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen<AsyncValue<AuthUser?>>(authControllerProvider, (_, next) {
-      _tryNavigate(next);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _tryNavigate(next);
+      });
     });
 
     final authAsync = ref.watch(authControllerProvider);
-    if (_minHoldElapsed && !authAsync.isLoading) {
+    if (_minHoldElapsed && !authAsync.isLoading && !_navigated) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _tryNavigate(authAsync);
+        _tryNavigate(ref.read(authControllerProvider));
       });
     }
 

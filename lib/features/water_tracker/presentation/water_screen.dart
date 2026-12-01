@@ -40,47 +40,11 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
   }
 
   Future<void> _openCustomAmountDialog() async {
-    final controller = TextEditingController();
     final result = await showDialog<int>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Tambah Jumlah Air'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              hintText: 'Contoh: 350',
-              suffixText: 'ml',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final val = int.tryParse(controller.text.trim());
-                if (val == null || val < 50 || val > 2000) {
-                  AppSnackbar.show(
-                    context,
-                    'Masukkan antara 50 sampai 2000 ml.',
-                    isError: true,
-                  );
-                  return;
-                }
-                Navigator.of(dialogContext).pop(val);
-              },
-              child: const Text('Tambah'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _CustomAmountDialog(),
     );
-    controller.dispose();
-    if (result != null) {
+    if (result != null && mounted) {
       await _addAmount(result);
     }
   }
@@ -138,7 +102,12 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
                 await ref.read(waterControllerProvider.future);
               },
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.xxxxl,
+                ),
                 children: [
                   Text('Hidrasi Harian', style: AppTextStyles.titleLg()),
                   const SizedBox(height: AppSpacing.xs),
@@ -329,6 +298,60 @@ class _WaterGlass extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _CustomAmountDialog extends StatefulWidget {
+  const _CustomAmountDialog();
+
+  @override
+  State<_CustomAmountDialog> createState() => _CustomAmountDialogState();
+}
+
+class _CustomAmountDialogState extends State<_CustomAmountDialog> {
+  final _controller = TextEditingController();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final val = int.tryParse(_controller.text.trim());
+    if (val == null || val < 50 || val > 2000) {
+      setState(() => _errorText = 'Masukkan antara 50 sampai 2000 ml.');
+      return;
+    }
+    Navigator.of(context).pop(val);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Tambah Jumlah Air'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        onChanged: (_) {
+          if (_errorText != null) setState(() => _errorText = null);
+        },
+        decoration: InputDecoration(
+          hintText: 'Contoh: 350',
+          suffixText: 'ml',
+          errorText: _errorText,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Tambah')),
+      ],
     );
   }
 }

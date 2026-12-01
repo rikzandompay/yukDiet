@@ -173,16 +173,21 @@ class _DashboardBody extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _CalorieMeta(
-                      label: 'Masuk',
-                      value: AppFormatters.kcal(summary.consumedCalories),
+                    Expanded(
+                      child: _CalorieMeta(
+                        label: 'Masuk',
+                        value: AppFormatters.kcal(summary.consumedCalories),
+                      ),
                     ),
                     Container(width: 1, height: 28, color: AppColors.outline),
-                    _CalorieMeta(
-                      label: 'Target',
-                      value: AppFormatters.kcal(summary.target.targetCalories),
+                    Expanded(
+                      child: _CalorieMeta(
+                        label: 'Target',
+                        value: AppFormatters.kcal(
+                          summary.target.targetCalories,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -277,9 +282,10 @@ class _DashboardBody extends ConsumerWidget {
           ],
           const SizedBox(height: AppSpacing.xl),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Catatan Makan', style: AppTextStyles.titleMd()),
+              Expanded(
+                child: Text('Catatan Makan', style: AppTextStyles.titleMd()),
+              ),
               TextButton(
                 onPressed: () => context.push('/log-food'),
                 child: const Text('Tambah'),
@@ -302,6 +308,9 @@ class _DashboardBody extends ConsumerWidget {
                 child: MealCard(
                   entry: entry,
                   onDelete: () async {
+                    ref
+                        .read(dashboardControllerProvider.notifier)
+                        .removeFoodOptimistically(entry.id);
                     try {
                       await ref
                           .read(foodLoggingControllerProvider.notifier)
@@ -310,6 +319,7 @@ class _DashboardBody extends ConsumerWidget {
                         AppSnackbar.show(context, 'Catatan makan dihapus.');
                       }
                     } catch (e) {
+                      ref.invalidate(dashboardControllerProvider);
                       if (context.mounted) {
                         AppSnackbar.show(context, e.toString(), isError: true);
                       }

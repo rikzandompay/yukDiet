@@ -29,4 +29,29 @@ class DashboardController extends AsyncNotifier<DashboardSummary> {
     final normalized = DateTime(date.year, date.month, date.day);
     ref.read(selectedDashboardDateProvider.notifier).state = normalized;
   }
+
+  void removeFoodOptimistically(String id) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final removed = current.foodLogs.where((f) => f.id == id).firstOrNull;
+    if (removed == null) return;
+    final remaining = current.foodLogs.where((f) => f.id != id).toList();
+    state = AsyncData(
+      current.copyWith(
+        foodLogs: remaining,
+        consumedCalories: (current.consumedCalories - removed.totalCalories)
+            .clamp(0, 100000),
+        consumedCarbsG: (current.consumedCarbsG - removed.totalCarbsG).clamp(
+          0.0,
+          10000.0,
+        ),
+        consumedProteinG: (current.consumedProteinG - removed.totalProteinG)
+            .clamp(0.0, 10000.0),
+        consumedFatG: (current.consumedFatG - removed.totalFatG).clamp(
+          0.0,
+          10000.0,
+        ),
+      ),
+    );
+  }
 }

@@ -60,86 +60,107 @@ class _NotificationPermissionScreenState
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Jangan lewatkan jadwal dietmu',
-                style: AppTextStyles.titleLg(),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Pengingat berjalan lokal di perangkatmu tanpa boros baterai dan menghormati jam tenang (22:00 sampai 06:00).',
-                style: AppTextStyles.bodyMd(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              _PreviewTile(
-                icon: Icons.restaurant_outlined,
-                badgeBg: AppColors.primaryTint,
-                badgeFg: AppColors.primaryDeep,
-                title: 'Jadwal Makan',
-                subtitle: 'Sarapan, makan siang, dan makan malam.',
-                value: _mealOn,
-                onChanged: (v) => setState(() => _mealOn = v),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _PreviewTile(
-                icon: Icons.water_drop_outlined,
-                badgeBg: AppColors.waterTint,
-                badgeFg: AppColors.water,
-                title: 'Pengingat Minum Air',
-                subtitle: 'Berkala setiap 2 jam di luar jam tenang.',
-                value: _waterOn,
-                onChanged: (v) => setState(() => _waterOn = v),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _PreviewTile(
-                icon: Icons.fitness_center_outlined,
-                badgeBg: AppColors.carbsTint,
-                badgeFg: AppColors.carbs,
-                title: 'Timbang & Olahraga Mingguan',
-                subtitle: 'Check-in berat badan dan pengingat latihan.',
-                value: _workoutWeighOn,
-                onChanged: (v) => setState(() => _workoutWeighOn = v),
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: _submitting ? null : _enableAndFinish,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  shape: const StadiumBorder(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - AppSpacing.xxl * 2).clamp(
+                    0.0,
+                    double.infinity,
+                  ),
                 ),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: AppColors.onPrimary,
-                        ),
-                      )
-                    : Text(
-                        'Aktifkan Pengingat',
-                        style: AppTextStyles.titleSm(
-                          color: AppColors.onPrimary,
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Jangan lewatkan jadwal dietmu',
+                        style: AppTextStyles.titleLg(),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Pengingat berjalan lokal di perangkatmu tanpa boros baterai dan menghormati jam tenang (22:00 sampai 06:00).',
+                        style: AppTextStyles.bodyMd(
+                          color: AppColors.textSecondary,
                         ),
                       ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              TextButton(
-                onPressed: _submitting ? null : () => context.go('/home'),
-                child: Text(
-                  'Nanti Saja',
-                  style: AppTextStyles.titleSm(color: AppColors.textSecondary),
+                      const SizedBox(height: AppSpacing.xxl),
+                      _PreviewTile(
+                        icon: Icons.restaurant_outlined,
+                        badgeBg: AppColors.primaryTint,
+                        badgeFg: AppColors.primaryDeep,
+                        title: 'Jadwal Makan',
+                        subtitle: 'Sarapan, makan siang, dan makan malam.',
+                        value: _mealOn,
+                        onChanged: (v) => setState(() => _mealOn = v),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _PreviewTile(
+                        icon: Icons.water_drop_outlined,
+                        badgeBg: AppColors.waterTint,
+                        badgeFg: AppColors.water,
+                        title: 'Pengingat Minum Air',
+                        subtitle: 'Berkala setiap 2 jam di luar jam tenang.',
+                        value: _waterOn,
+                        onChanged: (v) => setState(() => _waterOn = v),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _PreviewTile(
+                        icon: Icons.fitness_center_outlined,
+                        badgeBg: AppColors.carbsTint,
+                        badgeFg: AppColors.carbs,
+                        title: 'Timbang & Olahraga Mingguan',
+                        subtitle: 'Check-in berat badan dan pengingat latihan.',
+                        value: _workoutWeighOn,
+                        onChanged: (v) => setState(() => _workoutWeighOn = v),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: _submitting ? null : _enableAndFinish,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(54),
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.onPrimary,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: _submitting
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  color: AppColors.onPrimary,
+                                ),
+                              )
+                            : Text(
+                                'Aktifkan Pengingat',
+                                style: AppTextStyles.titleSm(
+                                  color: AppColors.onPrimary,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextButton(
+                        onPressed: _submitting
+                            ? null
+                            : () => context.go('/home'),
+                        child: Text(
+                          'Nanti Saja',
+                          style: AppTextStyles.titleSm(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

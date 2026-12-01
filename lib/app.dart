@@ -7,6 +7,7 @@ import 'core/constants/app_spacing.dart';
 import 'core/router/app_router.dart';
 import 'core/services/fcm_service.dart';
 import 'core/services/notification_service.dart';
+import 'shared/widgets/app_snackbar.dart';
 
 class YukDietApp extends ConsumerStatefulWidget {
   const YukDietApp({super.key});
@@ -39,6 +40,7 @@ class _YukDietAppState extends ConsumerState<YukDietApp> {
     return MaterialApp.router(
       title: 'yukDiet',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: AppSnackbar.messengerKey,
       routerConfig: router,
       locale: const Locale('id', 'ID'),
       supportedLocales: const [Locale('id', 'ID')],

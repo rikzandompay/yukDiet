@@ -20,7 +20,8 @@ enum MealType {
 }
 
 class FoodItemDraft {
-  const FoodItemDraft({
+  FoodItemDraft({
+    String? id,
     required this.name,
     required this.portionDesc,
     required this.baseCalories,
@@ -29,8 +30,16 @@ class FoodItemDraft {
     required this.baseFatG,
     this.cookingMethod = 'Sesuai input',
     this.portionMultiplier = 1.0,
-  });
+  }) : id = id ?? _nextDraftId();
 
+  static int _idCounter = 0;
+
+  static String _nextDraftId() {
+    _idCounter += 1;
+    return 'item-$_idCounter';
+  }
+
+  final String id;
   final String name;
   final String portionDesc;
   final int baseCalories;
@@ -85,6 +94,7 @@ class FoodItemDraft {
         ? portionMultiplier.clamp(0.25, 5.0)
         : this.portionMultiplier;
     return FoodItemDraft(
+      id: id,
       name: name,
       portionDesc: portionDesc,
       baseCalories: baseCalories,

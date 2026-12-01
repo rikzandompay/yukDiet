@@ -231,12 +231,14 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                   const SizedBox(height: AppSpacing.xl),
                   if (!_manualMode) ...[
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Apa yang kamu makan?',
-                          style: AppTextStyles.titleSm(),
+                        Expanded(
+                          child: Text(
+                            'Apa yang kamu makan?',
+                            style: AppTextStyles.titleSm(),
+                          ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         Text(
                           'Kuota AI: $remainingQuota/20',
                           style: AppTextStyles.label(),

@@ -79,7 +79,10 @@ class FoodPreviewScreen extends ConsumerWidget {
                   CircleIconButton(
                     icon: Icons.arrow_back_rounded,
                     semanticLabel: 'Kembali',
-                    onPressed: () => context.pop(),
+                    onPressed: () {
+                      AppSnackbar.hide(context);
+                      context.pop();
+                    },
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -125,18 +128,23 @@ class FoodPreviewScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Dampak ke Kuota Hari Ini',
-                              style: AppTextStyles.label(),
+                            Expanded(
+                              child: Text(
+                                'Dampak ke Kuota Hari Ini',
+                                style: AppTextStyles.label(),
+                              ),
                             ),
-                            Text(
-                              '${AppFormatters.kcal(projectedCalories)} / ${AppFormatters.kcal(targetCalories)}',
-                              style: AppTextStyles.label(
-                                color: projectedCalories > targetCalories
-                                    ? AppColors.danger
-                                    : AppColors.textPrimary,
+                            const SizedBox(width: AppSpacing.sm),
+                            Flexible(
+                              child: Text(
+                                '${AppFormatters.kcal(projectedCalories)} / ${AppFormatters.kcal(targetCalories)}',
+                                textAlign: TextAlign.end,
+                                style: AppTextStyles.label(
+                                  color: projectedCalories > targetCalories
+                                      ? AppColors.danger
+                                      : AppColors.textPrimary,
+                                ),
                               ),
                             ),
                           ],
@@ -184,7 +192,7 @@ class FoodPreviewScreen extends ConsumerWidget {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: Dismissible(
-                          key: ValueKey('draft-$index-${item.name}'),
+                          key: ValueKey('draft-${item.id}'),
                           direction: DismissDirection.endToStart,
                           onDismissed: (_) {
                             final removed = notifier.removeItemAt(index);
@@ -243,18 +251,23 @@ class FoodPreviewScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Total Estimasi', style: AppTextStyles.label()),
-                          Text(
-                            'K ${AppFormatters.grams(draft.totalCarbsG)}  P ${AppFormatters.grams(draft.totalProteinG)}  L ${AppFormatters.grams(draft.totalFatG)}',
-                            style: AppTextStyles.bodySm(),
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Total Estimasi',
+                              style: AppTextStyles.label(),
+                            ),
+                            Text(
+                              'K ${AppFormatters.grams(draft.totalCarbsG)}  P ${AppFormatters.grams(draft.totalProteinG)}  L ${AppFormatters.grams(draft.totalFatG)}',
+                              style: AppTextStyles.bodySm(),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: AppSpacing.sm),
                       Text(
                         AppFormatters.kcal(draft.totalCalories),
                         style: AppTextStyles.titleLg(),
@@ -343,6 +356,7 @@ class _DraftItemCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               Text(
                 AppFormatters.kcal(item.scaledCalories),
                 style: AppTextStyles.titleSm(),

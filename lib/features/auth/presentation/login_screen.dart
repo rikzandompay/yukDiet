@@ -55,129 +55,151 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Center(
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 170,
-                  fit: BoxFit.contain,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Masuk ke yukDiet',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.displayMd(),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Satu akun Google untuk menyimpan progres kalori, hidrasi, berat badan, dan jadwal pengingatmu.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMd(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              AppCard(
-                color: AppColors.surface,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _BenefitRow(
-                      icon: Icons.bolt_rounded,
-                      text: 'Catat makanan Bahasa Indonesia lewat AI.',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _BenefitRow(
-                      icon: Icons.calculate_outlined,
-                      text: 'Target defisit kalori aman berbasis BMR & TDEE.',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _BenefitRow(
-                      icon: Icons.notifications_active_outlined,
-                      text: 'Pengingat offline-first sesuai jam tenangmu.',
-                    ),
-                  ],
-                ),
-              ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerBg,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - AppSpacing.xxl * 2).clamp(
+                    0.0,
+                    double.infinity,
                   ),
-                  child: Row(
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(
-                        Icons.error_outline_rounded,
-                        color: AppColors.danger,
-                        size: 20,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: AppTextStyles.bodySm(color: AppColors.danger),
+                      const Spacer(),
+                      Center(
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          width: 170,
+                          fit: BoxFit.contain,
                         ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      Text(
+                        'Masuk ke yukDiet',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.displayMd(),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Satu akun Google untuk menyimpan progres kalori, hidrasi, berat badan, dan jadwal pengingatmu.',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodyMd(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      AppCard(
+                        color: AppColors.surface,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _BenefitRow(
+                              icon: Icons.bolt_rounded,
+                              text: 'Catat makanan Bahasa Indonesia lewat AI.',
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            _BenefitRow(
+                              icon: Icons.calculate_outlined,
+                              text: 'Target defisit kalori aman berbasis BMR & TDEE.',
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            _BenefitRow(
+                              icon: Icons.notifications_active_outlined,
+                              text: 'Pengingat offline-first sesuai jam tenangmu.',
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_errorMessage != null) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: AppColors.dangerBg,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                color: AppColors.danger,
+                                size: 20,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  _errorMessage!,
+                                  style: AppTextStyles.bodySm(
+                                    color: AppColors.danger,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.xl),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: _submitting ? null : _handleGoogleSignIn,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(54),
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.onPrimary,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: _submitting
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  color: AppColors.onPrimary,
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.surface,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const GoogleGIcon(size: 16),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Flexible(
+                                    child: Text(
+                                      'Masuk dengan Google',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.titleSm(
+                                        color: AppColors.onPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Kami hanya memakai nama, email, dan foto profil Google untuk akunmu.',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodySm(),
                       ),
                     ],
                   ),
                 ),
-              ],
-              const Spacer(),
-              FilledButton(
-                onPressed: _submitting ? null : _handleGoogleSignIn,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  shape: const StadiumBorder(),
-                ),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: AppColors.onPrimary,
-                        ),
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              color: AppColors.surface,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: const GoogleGIcon(size: 16),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            'Masuk dengan Google',
-                            style: AppTextStyles.titleSm(
-                              color: AppColors.onPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Kami hanya memakai nama, email, dan foto profil Google untuk akunmu.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodySm(),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

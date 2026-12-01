@@ -78,11 +78,22 @@ class NotificationPrefsScreen extends ConsumerWidget {
                   CircleIconButton(
                     icon: Icons.arrow_back_rounded,
                     semanticLabel: 'Kembali',
-                    onPressed: () =>
-                        context.canPop() ? context.pop() : context.go('/home'),
+                    onPressed: () {
+                      AppSnackbar.hide(context);
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/home');
+                      }
+                    },
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Text('Pengaturan Notifikasi', style: AppTextStyles.titleLg()),
+                  Expanded(
+                    child: Text(
+                      'Pengaturan Notifikasi',
+                      style: AppTextStyles.titleLg(),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -421,9 +432,9 @@ class _TimeRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: AppTextStyles.bodyMd()),
+            Expanded(child: Text(label, style: AppTextStyles.bodyMd())),
+            const SizedBox(width: AppSpacing.sm),
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,

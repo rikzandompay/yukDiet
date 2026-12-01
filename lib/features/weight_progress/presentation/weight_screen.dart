@@ -53,11 +53,6 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
             .currentWeightKg ??
         68.0;
 
-    final weightCtrl = TextEditingController(
-      text: (latest?.weightKg ?? profileWeight).toStringAsFixed(1),
-    );
-    final noteCtrl = TextEditingController();
-
     final submitted = await showModalBottomSheet<WeightPostResult>(
       context: context,
       isScrollControlled: true,
@@ -65,111 +60,15 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
-      builder: (sheetCtx) {
-        var saving = false;
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.xl,
-                AppSpacing.xxl,
-                MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xxl,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Catat Berat Badan', style: AppTextStyles.titleLg()),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: weightCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Berat saat ini',
-                      suffixText: 'kg',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: noteCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan (opsional)',
-                      hintText: 'Contoh: Pagi sebelum sarapan',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  FilledButton(
-                    onPressed: saving
-                        ? null
-                        : () async {
-                            final weight = double.tryParse(
-                              weightCtrl.text.replaceAll(',', '.'),
-                            );
-                            if (weight == null || weight < 30 || weight > 300) {
-                              AppSnackbar.show(
-                                context,
-                                'Masukkan berat antara 30 sampai 300 kg.',
-                                isError: true,
-                              );
-                              return;
-                            }
-                            setModalState(() => saving = true);
-                            try {
-                              final res = await ref
-                                  .read(weightControllerProvider.notifier)
-                                  .addWeight(
-                                    weightKg: weight,
-                                    note: noteCtrl.text,
-                                  );
-                              if (ctx.mounted) Navigator.of(ctx).pop(res);
-                            } catch (e) {
-                              if (ctx.mounted) {
-                                setModalState(() => saving = false);
-                              }
-                              if (mounted) {
-                                AppSnackbar.show(
-                                  context,
-                                  e.toString(),
-                                  isError: true,
-                                );
-                              }
-                            }
-                          },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.onPrimary,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: saving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              color: AppColors.onPrimary,
-                            ),
-                          )
-                        : Text(
-                            'Simpan Berat',
-                            style: AppTextStyles.titleSm(
-                              color: AppColors.onPrimary,
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _AddWeightSheet(
+        initialWeightText: (latest?.weightKg ?? profileWeight).toStringAsFixed(
+          1,
+        ),
+        onSave: (weightKg, note) => ref
+            .read(weightControllerProvider.notifier)
+            .addWeight(weightKg: weightKg, note: note),
+      ),
     );
-
-    weightCtrl.dispose();
-    noteCtrl.dispose();
 
     if (submitted != null && mounted) {
       AppSnackbar.show(
@@ -255,12 +154,22 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                 await ref.read(weightControllerProvider.future);
               },
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.xxxxl,
+                ),
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Progres Berat', style: AppTextStyles.titleLg()),
+                      Expanded(
+                        child: Text(
+                          'Progres Berat',
+                          style: AppTextStyles.titleLg(),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
                       FilledButton.icon(
                         onPressed: _openAddWeightSheet,
                         icon: const Icon(Icons.add_rounded, size: 18),
@@ -534,6 +443,127 @@ class _WeightLineChart extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AddWeightSheet extends StatefulWidget {
+  const _AddWeightSheet({
+    required this.initialWeightText,
+    required this.onSave,
+  });
+
+  final String initialWeightText;
+  final Future<WeightPostResult> Function(double weightKg, String note) onSave;
+
+  @override
+  State<_AddWeightSheet> createState() => _AddWeightSheetState();
+}
+
+class _AddWeightSheetState extends State<_AddWeightSheet> {
+  late final TextEditingController _weightCtrl = TextEditingController(
+    text: widget.initialWeightText,
+  );
+  final TextEditingController _noteCtrl = TextEditingController();
+  bool _saving = false;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _weightCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final weight = double.tryParse(_weightCtrl.text.replaceAll(',', '.'));
+    if (weight == null || weight < 30 || weight > 300) {
+      setState(() => _errorText = 'Masukkan berat antara 30 sampai 300 kg.');
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _errorText = null;
+    });
+    try {
+      final res = await widget.onSave(weight, _noteCtrl.text);
+      if (mounted) Navigator.of(context).pop(res);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _errorText = e.toString();
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xxl,
+          AppSpacing.xl,
+          AppSpacing.xxl,
+          MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xxl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Catat Berat Badan', style: AppTextStyles.titleLg()),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _weightCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) {
+                if (_errorText != null) setState(() => _errorText = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Berat saat ini',
+                suffixText: 'kg',
+                errorText: _errorText,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _noteCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Catatan (opsional)',
+                hintText: 'Contoh: Pagi sebelum sarapan',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
+                shape: const StadiumBorder(),
+              ),
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.onPrimary,
+                      ),
+                    )
+                  : Text(
+                      'Simpan Berat',
+                      style: AppTextStyles.titleSm(color: AppColors.onPrimary),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

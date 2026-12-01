@@ -112,7 +112,12 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                 await ref.read(workoutControllerProvider.future);
               },
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.xxxxl,
+                ),
                 children: [
                   Text('Rekomendasi Olahraga', style: AppTextStyles.titleLg()),
                   const SizedBox(height: AppSpacing.xs),
@@ -128,14 +133,16 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Progres Minggu Ini',
-                              style: AppTextStyles.label(
-                                color: AppColors.primaryDeep,
+                            Expanded(
+                              child: Text(
+                                'Progres Minggu Ini',
+                                style: AppTextStyles.label(
+                                  color: AppColors.primaryDeep,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: AppSpacing.sm),
                             Text(
                               '${weekLogs.length} / $weekTarget sesi',
                               style: AppTextStyles.titleSm(),
@@ -222,34 +229,40 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                           children: [
                             Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.sm,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isPriority
-                                        ? AppColors.primaryTint
-                                        : AppColors.surfaceMuted,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.full,
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: 3,
                                     ),
-                                  ),
-                                  child: Text(
-                                    isPriority
-                                        ? 'Cocok Untukmu'
-                                        : item.category.labelId,
-                                    style: AppTextStyles.label(
+                                    decoration: BoxDecoration(
                                       color: isPriority
-                                          ? AppColors.primaryDeep
-                                          : AppColors.textSecondary,
+                                          ? AppColors.primaryTint
+                                          : AppColors.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.full,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      isPriority
+                                          ? 'Cocok Untukmu'
+                                          : item.category.labelId,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.label(
+                                        color: isPriority
+                                            ? AppColors.primaryDeep
+                                            : AppColors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                const Spacer(),
-                                Text(
-                                  '${item.durationMinutes} mnt  |  ~${AppFormatters.kcal(estBurn)}',
-                                  style: AppTextStyles.label(),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Text(
+                                    '${item.durationMinutes} mnt  |  ~${AppFormatters.kcal(estBurn)}',
+                                    textAlign: TextAlign.end,
+                                    style: AppTextStyles.label(),
+                                  ),
                                 ),
                               ],
                             ),
@@ -262,12 +275,14 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                             ),
                             const SizedBox(height: AppSpacing.md),
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  item.frequencyLabel,
-                                  style: AppTextStyles.bodySm(),
+                                Expanded(
+                                  child: Text(
+                                    item.frequencyLabel,
+                                    style: AppTextStyles.bodySm(),
+                                  ),
                                 ),
+                                const SizedBox(width: AppSpacing.sm),
                                 FilledButton(
                                   onPressed: isSaving
                                       ? null

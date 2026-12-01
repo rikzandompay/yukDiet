@@ -38,6 +38,31 @@ class DashboardSummary {
 
   int get remainingCalories => target.targetCalories - consumedCalories;
 
+  DashboardSummary copyWith({
+    List<FoodLogEntry>? foodLogs,
+    int? consumedCalories,
+    double? consumedCarbsG,
+    double? consumedProteinG,
+    double? consumedFatG,
+  }) {
+    return DashboardSummary(
+      profile: profile,
+      target: target,
+      date: date,
+      consumedCalories: consumedCalories ?? this.consumedCalories,
+      consumedCarbsG: consumedCarbsG ?? this.consumedCarbsG,
+      consumedProteinG: consumedProteinG ?? this.consumedProteinG,
+      consumedFatG: consumedFatG ?? this.consumedFatG,
+      waterMl: waterMl,
+      streakDays: streakDays,
+      quotaWarning: quotaWarning,
+      loggedDatesWeek: loggedDatesWeek,
+      foodLogs: foodLogs ?? this.foodLogs,
+      workoutLogsWeek: workoutLogsWeek,
+      remainingAiQuota: remainingAiQuota,
+    );
+  }
+
   factory DashboardSummary.fromJson(Map<String, dynamic> json) {
     return DashboardSummary(
       profile: UserProfile.fromJson(
