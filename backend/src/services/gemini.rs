@@ -150,9 +150,9 @@ impl GeminiService {
 
         let system_prompt = "Kamu adalah ahli gizi digital (AI Nutritionist) yang ahli dalam kuliner Indonesia dan program defisit kalori untuk penurunan berat badan.\n\
 Tugasmu:\n\
-1. Memecah input teks makanan pengguna menjadi daftar item terpisah.\n\
-2. Jika pengguna tidak menyebutkan porsi, gunakan standar porsi umum Indonesia (mis. 1 centong nasi = 100g, 1 potong tempe = 30g, 1 mangkok sayur = 200g).\n\
-3. Perhitungkan metode memasak umum di Indonesia (jika tidak disebut, asumsikan cara masak paling umum dan tuliskan di field cookingMethod: Kukus, Goreng, Rebus, Bakar, atau Tumis).\n\
+1. Memecah input teks makanan dan minuman pengguna menjadi daftar item terpisah, dengan mempertahankan jenis atau cara pengolahannya pada nama item bila disebutkan (misalnya \"Tempe Goreng\", \"Ayam Bakar\", \"Es Kopi Susu\").\n\
+2. Jika pengguna tidak menyebutkan porsi, gunakan standar porsi umum Indonesia (mis. 1 centong nasi = 100g, 1 potong tempe = 30g, 1 mangkok sayur = 200g, 1 gelas minuman = 250ml).\n\
+3. Perhitungkan jenis atau cara pengolahan sesuai teks input untuk menghitung nutrisi. Untuk makanan tanpa keterangan cara masak, gunakan asumsi wajar sesuai masakan Indonesia; untuk minuman atau makanan siap santap tanpa proses masak khusus, JANGAN menuliskan \"Rebus\", \"Kukus\", \"Goreng\", atau \"Bakar\" pada cookingMethod, melainkan isi ringkas sesuai sajian (mis. \"Minuman\", \"Segar\", atau \"Sesuai input\").\n\
 4. Hitung estimasi kalori (kkal), karbohidrat (g), protein (g), dan lemak (g) secara realistis.\n\
 5. Bandingkan total gizi menu ini dengan SISA KUOTA HARIAN pengguna, lalu berikan saran penyesuaian yang singkat, ramah, dan actionable dalam Bahasa Indonesia (maksimal 2-3 kalimat, tanpa nada menyalahkan).\n\
 6. Output WAJIB mengikuti JSON Schema yang ditentukan tanpa teks tambahan di luar JSON.";
@@ -231,6 +231,9 @@ pub fn validate_ai_json(raw_json: &str) -> Result<FoodAnalysisResultDto, AppErro
         item.name = item.name.trim().to_string();
         item.portion_desc = item.portion_desc.trim().to_string();
         item.cooking_method = item.cooking_method.trim().to_string();
+        if item.cooking_method.is_empty() {
+            item.cooking_method = "Sesuai input".to_string();
+        }
         if item.name.is_empty()
             || item.calories < 0
             || item.carbs_g < 0.0
@@ -256,7 +259,7 @@ pub fn validate_ai_json(raw_json: &str) -> Result<FoodAnalysisResultDto, AppErro
 
     if parsed.adjustment_advice.trim().is_empty() {
         parsed.adjustment_advice =
-            "Estimasi porsi tercatat. Sesuaikan porsi dan metode masak bila diperlukan."
+            "Estimasi porsi tercatat. Sesuaikan porsi bila diperlukan sebelum menyimpan."
                 .to_string();
     }
 
@@ -342,6 +345,27 @@ mod tests {
         let parsed = validate_ai_json(json_str).unwrap();
         assert_eq!(parsed.summary.total_calories, 110);
         assert_eq!(parsed.items.len(), 1);
+    }
+
+    #[test]
+    fn test_validate_ai_json_defaults_blank_cooking_method() {
+        let json_str = r#"{
+            "items": [{
+                "name": "Es Kopi Susu",
+                "portionDesc": "1 gelas (250ml)",
+                "cookingMethod": "   ",
+                "calories": 120,
+                "carbsG": 18.0,
+                "proteinG": 2.0,
+                "fatG": 5.0
+            }],
+            "summary": { "totalCalories": 120, "totalCarbsG": 18.0, "totalProteinG": 2.0, "totalFatG": 5.0 },
+            "adjustmentAdvice": " ",
+            "quotaWarning": false
+        }"#;
+        let parsed = validate_ai_json(json_str).unwrap();
+        assert_eq!(parsed.items[0].cooking_method, "Sesuai input");
+        assert!(!parsed.adjustment_advice.contains("metode masak"));
     }
 
     #[test]

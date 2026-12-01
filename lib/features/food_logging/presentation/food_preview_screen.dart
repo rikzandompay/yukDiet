@@ -219,8 +219,6 @@ class FoodPreviewScreen extends ConsumerWidget {
                             portionPresets: _portionPresets,
                             onPortionChanged: (mult) =>
                                 notifier.setPortionMultiplier(index, mult),
-                            onMethodChanged: (method) =>
-                                notifier.setCookingMethod(index, method),
                           ),
                         ),
                       );
@@ -322,13 +320,11 @@ class _DraftItemCard extends StatelessWidget {
     required this.item,
     required this.portionPresets,
     required this.onPortionChanged,
-    required this.onMethodChanged,
   });
 
   final FoodItemDraft item;
   final List<double> portionPresets;
   final ValueChanged<double> onPortionChanged;
-  final ValueChanged<CookingMethod> onMethodChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -400,27 +396,6 @@ class _DraftItemCard extends StatelessWidget {
                     : null,
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: CookingMethod.values.map((method) {
-                final selected = item.selectedMethod == method;
-                return Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.xs),
-                  child: ChoiceChip(
-                    label: Text(method.labelId),
-                    selected: selected,
-                    onSelected: (_) => onMethodChanged(method),
-                    selectedColor: AppColors.primarySoft,
-                    labelStyle: AppTextStyles.label(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
           ),
         ],
       ),

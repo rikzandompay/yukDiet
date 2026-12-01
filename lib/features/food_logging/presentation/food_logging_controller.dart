@@ -86,14 +86,6 @@ class FoodLoggingController extends Notifier<FoodLoggingState> {
     state = state.copyWith(draftResult: draft.copyWith(items: items));
   }
 
-  void setCookingMethod(int index, CookingMethod method) {
-    final draft = state.draftResult;
-    if (draft == null || index < 0 || index >= draft.items.length) return;
-    final items = [...draft.items];
-    items[index] = items[index].copyWith(selectedMethod: method);
-    state = state.copyWith(draftResult: draft.copyWith(items: items));
-  }
-
   (int index, FoodItemDraft)? removeItemAt(int index) {
     final draft = state.draftResult;
     if (draft == null || index < 0 || index >= draft.items.length) return null;

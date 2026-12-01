@@ -81,6 +81,7 @@ pub struct OnboardingResponse {
 pub struct FoodItemDto {
     pub name: String,
     pub portion_desc: String,
+    #[serde(default)]
     pub cooking_method: String,
     pub calories: i32,
     pub carbs_g: f64,

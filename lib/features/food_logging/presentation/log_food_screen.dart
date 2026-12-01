@@ -248,8 +248,13 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                       controller: _aiTextController,
                       maxLines: 4,
                       maxLength: 500,
-                      decoration: const InputDecoration(
-                        hintText: 'Contoh: Nasi putih 1 centong, dada ayam bakar 1 potong, es teh tawar',
+                      decoration: InputDecoration(
+                        hintText: 'Contoh: Nasi putih 1 centong, tempe goreng 2 potong, kopi susu tanpa gula, jus mangga',
+                        helperText: 'Tulis jenis/cara olah & porsi langsung di sini (mis. goreng, bakar, atau es).',
+                        helperMaxLines: 2,
+                        helperStyle: AppTextStyles.bodySm(
+                          color: const Color(0xFF555555),
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),

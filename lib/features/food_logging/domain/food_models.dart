@@ -19,29 +19,6 @@ enum MealType {
   }
 }
 
-enum CookingMethod {
-  kukus('Kukus', 0.95),
-  rebus('Rebus', 0.90),
-  bakar('Bakar', 1.00),
-  tumis('Tumis', 1.08),
-  goreng('Goreng', 1.20);
-
-  const CookingMethod(this.labelId, this.multiplier);
-
-  final String labelId;
-  final double multiplier;
-
-  static CookingMethod fromLabel(String raw) {
-    final normalized = raw.trim().toLowerCase();
-    for (final method in CookingMethod.values) {
-      if (normalized.contains(method.labelId.toLowerCase())) {
-        return method;
-      }
-    }
-    return CookingMethod.bakar;
-  }
-}
-
 class FoodItemDraft {
   const FoodItemDraft({
     required this.name,
@@ -50,8 +27,7 @@ class FoodItemDraft {
     required this.baseCarbsG,
     required this.baseProteinG,
     required this.baseFatG,
-    required this.initialMethod,
-    required this.selectedMethod,
+    this.cookingMethod = 'Sesuai input',
     this.portionMultiplier = 1.0,
   });
 
@@ -61,13 +37,10 @@ class FoodItemDraft {
   final double baseCarbsG;
   final double baseProteinG;
   final double baseFatG;
-  final CookingMethod initialMethod;
-  final CookingMethod selectedMethod;
+  final String cookingMethod;
   final double portionMultiplier;
 
-  double get effectiveFactor =>
-      portionMultiplier *
-      (selectedMethod.multiplier / initialMethod.multiplier);
+  double get effectiveFactor => portionMultiplier;
 
   int get scaledCalories =>
       NutritionCalculator.roundHalfUp(baseCalories * effectiveFactor);
@@ -82,9 +55,7 @@ class FoodItemDraft {
       double.parse((baseFatG * effectiveFactor).toStringAsFixed(1));
 
   factory FoodItemDraft.fromJson(Map<String, dynamic> json) {
-    final method = CookingMethod.fromLabel(
-      json['cookingMethod'] as String? ?? 'Bakar',
-    );
+    final rawMethod = (json['cookingMethod'] as String? ?? '').trim();
     return FoodItemDraft(
       name: json['name'] as String? ?? 'Makanan',
       portionDesc: json['portionDesc'] as String? ?? '1 porsi',
@@ -92,8 +63,7 @@ class FoodItemDraft {
       baseCarbsG: (json['carbsG'] as num?)?.toDouble() ?? 0,
       baseProteinG: (json['proteinG'] as num?)?.toDouble() ?? 0,
       baseFatG: (json['fatG'] as num?)?.toDouble() ?? 0,
-      initialMethod: method,
-      selectedMethod: method,
+      cookingMethod: rawMethod.isEmpty ? 'Sesuai input' : rawMethod,
       portionMultiplier: 1.0,
     );
   }
@@ -103,17 +73,14 @@ class FoodItemDraft {
     'portionDesc': portionMultiplier == 1.0
         ? portionDesc
         : '$portionDesc (${portionMultiplier.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')}x)',
-    'cookingMethod': selectedMethod.labelId,
+    'cookingMethod': cookingMethod,
     'calories': scaledCalories,
     'carbsG': scaledCarbsG,
     'proteinG': scaledProteinG,
     'fatG': scaledFatG,
   };
 
-  FoodItemDraft copyWith({
-    CookingMethod? selectedMethod,
-    double? portionMultiplier,
-  }) {
+  FoodItemDraft copyWith({double? portionMultiplier}) {
     final nextPortion = portionMultiplier != null
         ? portionMultiplier.clamp(0.25, 5.0)
         : this.portionMultiplier;
@@ -124,8 +91,7 @@ class FoodItemDraft {
       baseCarbsG: baseCarbsG,
       baseProteinG: baseProteinG,
       baseFatG: baseFatG,
-      initialMethod: initialMethod,
-      selectedMethod: selectedMethod ?? this.selectedMethod,
+      cookingMethod: cookingMethod,
       portionMultiplier: nextPortion,
     );
   }

@@ -170,7 +170,7 @@ pub async fn analyze_food(
                 )
             } else {
                 format!(
-                    "Porsi {} aman untuk target harianmu. Kamu bisa sesuaikan porsi atau metode masak di bawah sebelum menyimpan.",
+                    "Porsi {} aman untuk target harianmu. Kamu bisa sesuaikan porsi di bawah sebelum menyimpan.",
                     item.name
                 )
             };

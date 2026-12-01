@@ -22,13 +22,22 @@ class _FakeFoodLoggingController extends FoodLoggingController {
         rawText: 'Dada ayam bakar',
         items: [
           FoodItemDraft.fromJson({
-            'name': 'Dada Ayam',
+            'name': 'Dada Ayam Bakar',
             'portionDesc': '1 potong',
             'cookingMethod': 'Bakar',
             'calories': 200,
             'carbsG': 0.0,
             'proteinG': 30.0,
             'fatG': 8.0,
+          }),
+          FoodItemDraft.fromJson({
+            'name': 'Kopi Susu',
+            'portionDesc': '1 gelas (200ml)',
+            'cookingMethod': 'Minuman',
+            'calories': 120,
+            'carbsG': 18.0,
+            'proteinG': 2.0,
+            'fatG': 5.0,
           }),
         ],
         adjustmentAdvice: 'Kombinasi protein bagus.',
@@ -89,7 +98,7 @@ void main() {
   });
 
   testWidgets(
-    'FoodPreviewScreen recalculates client-side portion & cooking method without AI call',
+    'FoodPreviewScreen hides cooking method chips and scales portion client-side',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -106,17 +115,30 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Dada Ayam'), findsOneWidget);
+      expect(find.text('Dada Ayam Bakar'), findsOneWidget);
+      expect(find.text('Kopi Susu'), findsOneWidget);
       expect(find.text('200 kkal'), findsWidgets);
-      expect(find.text(NutritionConstants.medicalDisclaimer), findsOneWidget);
 
-      await tester.tap(find.text('2x'));
+      for (final methodLabel in [
+        'Kukus',
+        'Rebus',
+        'Bakar',
+        'Tumis',
+        'Goreng',
+      ]) {
+        expect(find.text(methodLabel), findsNothing);
+      }
+
+      await tester.tap(find.text('2x').first);
       await tester.pumpAndSettle();
       expect(find.text('400 kkal'), findsWidgets);
 
-      await tester.tap(find.text('Goreng'));
-      await tester.pumpAndSettle();
-      expect(find.text('480 kkal'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text(NutritionConstants.medicalDisclaimer),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(NutritionConstants.medicalDisclaimer), findsOneWidget);
     },
   );
 }
