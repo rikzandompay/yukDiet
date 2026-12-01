@@ -51,10 +51,14 @@ class FcmService {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
     FirebaseMessaging.onMessage.listen((message) {
-      final title = message.notification?.title ?? 'yukDiet';
-      final body = message.notification?.body ?? '';
+      final title =
+          message.notification?.title ??
+          message.data['title'] as String? ??
+          'yukDiet';
+      final body =
+          message.notification?.body ?? message.data['body'] as String? ?? '';
       final route = message.data['route'] as String? ?? '/home';
-      if (body.isNotEmpty) {
+      if (body.isNotEmpty || title.isNotEmpty) {
         _notifications.showFcmForeground(
           title: title,
           body: body,
@@ -64,11 +68,29 @@ class FcmService {
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      final title =
+          message.notification?.title ??
+          message.data['title'] as String? ??
+          'yukDiet';
+      final body =
+          message.notification?.body ?? message.data['body'] as String? ?? '';
+      final route = message.data['route'] as String? ?? '/home';
+      _notifications.recordRemoteOpened(title: title, body: body, route: route);
       _notifications.handlePayload(jsonEncode(message.data));
     });
 
     final initialMsg = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMsg != null) {
+      final title =
+          initialMsg.notification?.title ??
+          initialMsg.data['title'] as String? ??
+          'yukDiet';
+      final body =
+          initialMsg.notification?.body ??
+          initialMsg.data['body'] as String? ??
+          '';
+      final route = initialMsg.data['route'] as String? ?? '/home';
+      _notifications.recordRemoteOpened(title: title, body: body, route: route);
       _notifications.handlePayload(jsonEncode(initialMsg.data));
     }
   }

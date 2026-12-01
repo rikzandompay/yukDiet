@@ -7,7 +7,9 @@ import 'core/constants/app_spacing.dart';
 import 'core/router/app_router.dart';
 import 'core/services/fcm_service.dart';
 import 'core/services/notification_service.dart';
+import 'features/notifications/presentation/notification_inbox_controller.dart';
 import 'shared/widgets/app_snackbar.dart';
+import 'shared/widgets/foreground_notification_banner.dart';
 
 class YukDietApp extends ConsumerStatefulWidget {
   const YukDietApp({super.key});
@@ -25,6 +27,24 @@ class _YukDietAppState extends ConsumerState<YukDietApp> {
 
   Future<void> _bootstrapServices() async {
     final notifications = ref.read(notificationServiceProvider);
+    notifications.attachInboxHandler(({
+      required title,
+      required body,
+      required route,
+      required source,
+      bool showBanner = true,
+    }) {
+      if (!mounted) return;
+      ref
+          .read(notificationInboxControllerProvider.notifier)
+          .pushIncoming(
+            title: title,
+            body: body,
+            route: route,
+            source: source,
+            showBanner: showBanner,
+          );
+    });
     await notifications.initialize();
     notifications.attachRouteHandler((route) {
       if (!mounted) return;
@@ -42,6 +62,19 @@ class _YukDietAppState extends ConsumerState<YukDietApp> {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: AppSnackbar.messengerKey,
       routerConfig: router,
+      builder: (context, child) {
+        return Stack(
+          children: [
+            ?child,
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ForegroundNotificationBanner(),
+            ),
+          ],
+        );
+      },
       locale: const Locale('id', 'ID'),
       supportedLocales: const [Locale('id', 'ID')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

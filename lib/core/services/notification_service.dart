@@ -27,19 +27,28 @@ class NotificationIds {
   static const int workout = 302;
   static const int reEngagement = 401;
   static const int quotaAlert = 501;
+  static const int testPopup = 599;
 }
 
 class NotificationChannels {
   const NotificationChannels._();
 
-  static const String meal = 'meal_reminder';
-  static const String water = 'water_reminder';
-  static const String weighIn = 'weigh_in';
-  static const String workout = 'workout_reminder';
-  static const String quotaAlert = 'quota_alert';
-  static const String reEngagement = 're_engagement';
-  static const String fcmUpdates = 'fcm_updates';
+  static const String meal = 'meal_reminder_v2';
+  static const String water = 'water_reminder_v2';
+  static const String weighIn = 'weigh_in_v2';
+  static const String workout = 'workout_reminder_v2';
+  static const String quotaAlert = 'quota_alert_v2';
+  static const String reEngagement = 're_engagement_v2';
+  static const String fcmUpdates = 'fcm_updates_v2';
 }
+
+typedef InboxRecordCallback = void Function({
+  required String title,
+  required String body,
+  required String route,
+  required String source,
+  bool showBanner,
+});
 
 class NotificationService {
   NotificationService();
@@ -48,7 +57,26 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   void Function(String route)? _onRouteTap;
+  InboxRecordCallback? _onInboxRecord;
   String? _pendingInitialRoute;
+
+  void attachInboxHandler(InboxRecordCallback onInboxRecord) {
+    _onInboxRecord = onInboxRecord;
+  }
+
+  void recordRemoteOpened({
+    required String title,
+    required String body,
+    String route = '/home',
+  }) {
+    _onInboxRecord?.call(
+      title: title,
+      body: body,
+      route: route,
+      source: 'Push',
+      showBanner: false,
+    );
+  }
 
   void attachRouteHandler(void Function(String route) onRoute) {
     _onRouteTap = onRoute;
@@ -97,7 +125,54 @@ class NotificationService {
       }
     }
 
+    await _ensureHighPriorityAndroidChannels();
+
     _initialized = true;
+  }
+
+  Future<void> _ensureHighPriorityAndroidChannels() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final androidImpl = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (androidImpl == null) return;
+
+    const channels = [
+      (NotificationChannels.meal, 'Jadwal Makan'),
+      (NotificationChannels.water, 'Pengingat Air'),
+      (NotificationChannels.weighIn, 'Timbang Mingguan'),
+      (NotificationChannels.workout, 'Pengingat Olahraga'),
+      (NotificationChannels.quotaAlert, 'Peringatan Kuota'),
+      (NotificationChannels.reEngagement, 'Pengingat Harian'),
+      (NotificationChannels.fcmUpdates, 'Ringkasan & Push Server'),
+    ];
+    for (final (id, name) in channels) {
+      await androidImpl.createNotificationChannel(
+        AndroidNotificationChannel(
+          id,
+          name,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          showBadge: true,
+        ),
+      );
+    }
+  }
+
+  Future<AndroidScheduleMode> _androidScheduleMode() async {
+    if (kIsWeb || !Platform.isAndroid) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
+    final androidImpl = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    final canExact = await androidImpl?.canScheduleExactNotifications();
+    return canExact == true
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
   Future<bool> requestPermissions() async {
@@ -143,7 +218,7 @@ class NotificationService {
         hhmm: prefs.breakfastTime,
         channelId: NotificationChannels.meal,
         channelName: 'Jadwal Makan',
-        importance: Importance.defaultImportance,
+        importance: Importance.max,
         title: 'Waktunya sarapan!',
         body: 'Catat menu pagimu agar AI bisa hitung sisa kuotamu.',
         payload: {'route': '/log-food', 'meal': 'BREAKFAST'},
@@ -155,7 +230,7 @@ class NotificationService {
         hhmm: prefs.lunchTime,
         channelId: NotificationChannels.meal,
         channelName: 'Jadwal Makan',
-        importance: Importance.defaultImportance,
+        importance: Importance.max,
         title: 'Waktunya makan siang!',
         body: 'Catat menumu agar AI bisa hitung sisa kuotamu.',
         payload: {'route': '/log-food', 'meal': 'LUNCH'},
@@ -167,7 +242,7 @@ class NotificationService {
         hhmm: prefs.dinnerTime,
         channelId: NotificationChannels.meal,
         channelName: 'Jadwal Makan',
-        importance: Importance.defaultImportance,
+        importance: Importance.max,
         title: 'Waktunya makan malam!',
         body: 'Cek sisa kuota harianmu sebelum makan malam.',
         payload: {'route': '/log-food', 'meal': 'DINNER'},
@@ -194,7 +269,7 @@ class NotificationService {
           hhmm: hhmm,
           channelId: NotificationChannels.water,
           channelName: 'Pengingat Air',
-          importance: Importance.low,
+          importance: Importance.max,
           title: 'Sudah minum air?',
           body: bodyText,
           payload: {'route': '/water'},
@@ -243,6 +318,7 @@ class NotificationService {
     await _plugin.cancel(NotificationIds.reEngagement);
     final scheduled = tz.TZDateTime.now(tz.local)
         .add(const Duration(hours: 24));
+    final mode = await _androidScheduleMode();
     await _plugin.zonedSchedule(
       NotificationIds.reEngagement,
       'Belum ada catatan hari ini',
@@ -252,13 +328,15 @@ class NotificationService {
         android: AndroidNotificationDetails(
           NotificationChannels.reEngagement,
           'Pengingat Harian',
-          importance: Importance.low,
-          priority: Priority.low,
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: 'yukDiet',
           color: AppColors.primary,
         ),
         iOS: DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: mode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: jsonEncode({'route': '/log-food'}),
@@ -266,6 +344,13 @@ class NotificationService {
   }
 
   Future<void> showQuotaAlert(String message) async {
+    _onInboxRecord?.call(
+      title: 'Kuota hampir habis',
+      body: message,
+      route: '/home',
+      source: 'Kuota',
+      showBanner: true,
+    );
     if (kIsWeb) return;
     if (!_initialized) await initialize();
     await _plugin.show(
@@ -276,8 +361,10 @@ class NotificationService {
         android: AndroidNotificationDetails(
           NotificationChannels.quotaAlert,
           'Peringatan Kuota',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: 'yukDiet',
           color: AppColors.primary,
         ),
         iOS: DarwinNotificationDetails(),
@@ -291,6 +378,13 @@ class NotificationService {
     required String body,
     String route = '/home',
   }) async {
+    _onInboxRecord?.call(
+      title: title,
+      body: body,
+      route: route,
+      source: 'Push',
+      showBanner: true,
+    );
     if (kIsWeb) return;
     if (!_initialized) await initialize();
     await _plugin.show(
@@ -301,13 +395,47 @@ class NotificationService {
         android: AndroidNotificationDetails(
           NotificationChannels.fcmUpdates,
           'Ringkasan & Push Server',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: 'yukDiet',
           color: AppColors.primary,
         ),
         iOS: DarwinNotificationDetails(),
       ),
       payload: jsonEncode({'route': route}),
+    );
+  }
+
+  Future<void> showTestNotification() async {
+    const title = 'Pengingat Aktif yukDiet';
+    const body = 'Notifikasi pop-up layar utama & kotak masuk aktif.';
+    _onInboxRecord?.call(
+      title: title,
+      body: body,
+      route: '/water',
+      source: 'Lokal',
+      showBanner: true,
+    );
+    if (kIsWeb) return;
+    if (!_initialized) await initialize();
+    await _plugin.show(
+      NotificationIds.testPopup,
+      title,
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          NotificationChannels.fcmUpdates,
+          'Ringkasan & Push Server',
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: 'yukDiet',
+          color: AppColors.primary,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      payload: jsonEncode({'route': '/water'}),
     );
   }
 
@@ -402,6 +530,7 @@ class NotificationService {
       scheduled = scheduled.add(const Duration(days: 1));
     }
 
+    final mode = await _androidScheduleMode();
     await _plugin.zonedSchedule(
       id,
       title,
@@ -412,14 +541,14 @@ class NotificationService {
           channelId,
           channelName,
           importance: importance,
-          priority: importance == Importance.low
-              ? Priority.low
-              : Priority.defaultPriority,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: 'yukDiet',
           color: AppColors.primary,
         ),
         iOS: const DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: mode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
@@ -451,6 +580,7 @@ class NotificationService {
       scheduled = scheduled.add(const Duration(days: 1));
     }
 
+    final mode = await _androidScheduleMode();
     await _plugin.zonedSchedule(
       id,
       title,
@@ -460,13 +590,15 @@ class NotificationService {
         android: AndroidNotificationDetails(
           channelId,
           channelName,
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: 'yukDiet',
           color: AppColors.primary,
         ),
         iOS: const DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: mode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,

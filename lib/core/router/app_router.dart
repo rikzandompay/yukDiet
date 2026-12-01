@@ -8,6 +8,7 @@ import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/food_logging/presentation/food_preview_screen.dart';
 import '../../features/food_logging/presentation/log_food_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/onboarding/presentation/notification_permission_screen.dart';
 import '../../features/onboarding/presentation/profile_stepper_screen.dart';
 import '../../features/onboarding/presentation/target_summary_screen.dart';
@@ -108,6 +109,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/workouts',
         builder: (context, state) => const WorkoutScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/settings',

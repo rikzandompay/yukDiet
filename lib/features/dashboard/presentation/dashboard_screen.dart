@@ -15,6 +15,7 @@ import '../../../shared/widgets/icon_badge.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../../shared/widgets/quota_banner.dart';
 import '../../food_logging/presentation/food_logging_controller.dart';
+import '../../notifications/presentation/notification_inbox_controller.dart';
 import '../domain/dashboard_summary.dart';
 import 'dashboard_controller.dart';
 import 'widgets/advice_card.dart';
@@ -83,6 +84,9 @@ class _DashboardBody extends ConsumerWidget {
         ? 2000
         : summary.target.targetWaterMl;
     final waterRatio = (summary.waterMl / waterTarget).clamp(0.0, 1.0);
+    final unreadCount = ref.watch(
+      notificationInboxControllerProvider.select((s) => s.unreadCount),
+    );
 
     return RefreshIndicator(
       onRefresh: () => ref.read(dashboardControllerProvider.notifier).refresh(),
@@ -134,10 +138,32 @@ class _DashboardBody extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.xs),
-              CircleIconButton(
-                icon: Icons.notifications_none_rounded,
-                semanticLabel: 'Pengaturan notifikasi',
-                onPressed: () => context.push('/settings/notifications'),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleIconButton(
+                    icon: Icons.notifications_none_rounded,
+                    semanticLabel: 'Notifikasi',
+                    onPressed: () => context.push('/notifications'),
+                  ),
+                  if (unreadCount > 0)
+                    Positioned(
+                      right: 2,
+                      top: 2,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryDeep,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.surface,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(width: AppSpacing.xs),
               CircleIconButton(
@@ -308,6 +334,30 @@ class _DashboardBody extends ConsumerWidget {
                 child: MealCard(
                   entry: entry,
                   onDelete: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogCtx) => AlertDialog(
+                        title: const Text('Hapus catatan makan?'),
+                        content: Text(
+                          'Catatan "${entry.rawInputText}" akan dihapus dari ringkasan hari ini.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(dialogCtx).pop(false),
+                            child: const Text('Batal'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.of(dialogCtx).pop(true),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.danger,
+                              foregroundColor: AppColors.surface,
+                            ),
+                            child: const Text('Hapus'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm != true || !context.mounted) return;
                     ref
                         .read(dashboardControllerProvider.notifier)
                         .removeFoodOptimistically(entry.id);

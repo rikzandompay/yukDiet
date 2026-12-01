@@ -17,6 +17,7 @@ import 'package:yukdiet/core/services/fcm_service.dart';
 import 'package:yukdiet/core/services/notification_service.dart';
 import 'package:yukdiet/core/utils/formatters.dart';
 import 'package:yukdiet/features/auth/data/auth_repository.dart';
+import 'package:yukdiet/features/notifications/presentation/notification_inbox_controller.dart';
 import 'package:yukdiet/features/settings/domain/notification_preferences.dart';
 
 class _NoopGoogleSignIn implements GoogleSignIn {
@@ -52,6 +53,9 @@ class _NoopNotificationService extends NotificationService {
     required String body,
     String route = '/home',
   }) async {}
+
+  @override
+  Future<void> showTestNotification() async {}
 
   @override
   Future<void> cancelAll() async {}
@@ -582,7 +586,7 @@ void main() {
   );
 
   testWidgets(
-    'QA dashboard: swiping MealCard while DELETE request is pending does not crash Dismissible',
+    'QA dashboard: horizontal swipe does NOT delete MealCard; explicit delete with confirmation works while DELETE is pending',
     (tester) async {
       final backend = _FakeBackend();
       backend.deleteFoodCompleter = Completer<void>();
@@ -593,7 +597,23 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.drag(find.text('Nasi uduk 1 porsi'), const Offset(-500, 0));
+
+      // Accidental horizontal swipe on Dashboard must keep the card intact.
+      await tester.drag(find.text('Nasi uduk 1 porsi'), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Nasi uduk 1 porsi'), findsOneWidget);
+
+      // Explicit delete button -> cancel keeps item; confirm deletes even with in-flight DELETE.
+      await tester.tap(find.byTooltip('Hapus catatan makan').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Hapus catatan makan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nasi uduk 1 porsi'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Hapus catatan makan').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
       await tester.pumpAndSettle();
 
       backend.deleteFoodCompleter!.complete();
@@ -726,15 +746,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Riwayat latihan dihapus.'), findsOneWidget);
 
-      // Go back Home -> Notification prefs -> back -> Settings -> Logout.
+      // Go back Home -> Bell opens Notification Inbox (/notifications) -> gear opens Notification Prefs -> back -> Settings -> Logout.
       await tester.tap(find.text('Beranda'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Notifikasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notifikasi'), findsOneWidget);
+      expect(find.text('Pengingat Aktif'), findsOneWidget);
+
       await tester.tap(find.byTooltip('Pengaturan notifikasi'));
       await tester.pumpAndSettle();
       expect(find.text('Pengaturan Notifikasi'), findsOneWidget);
       await tester.tap(find.text('Jadwal Makan'));
       await tester.pumpAndSettle();
       expect(find.text('Pengaturan notifikasi disimpan.'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
@@ -758,6 +785,100 @@ void main() {
   );
 
   testWidgets(
+    'QA mobile 360x800: Target Harian Aktif values align single-line flush right & Water ml buttons stay single-line',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final backend = _FakeBackend();
+      await _pumpApp(tester, backend);
+
+      // 1) Check Target Harian Aktif alignment in SettingsScreen.
+      await tester.tap(find.byTooltip('Pengaturan akun'));
+      await tester.pumpAndSettle();
+
+      final kcalRect = tester.getRect(find.text('1.980 kkal'));
+      final bmrRect = tester.getRect(find.text('1.600 kkal / 2.480 kkal'));
+      final waterTargetRect = tester.getRect(find.text('2.380 ml'));
+      // Must not wrap onto 2 lines and right edges must align flush.
+      expect(bmrRect.height, lessThanOrEqualTo(28));
+      expect((kcalRect.right - bmrRect.right).abs(), lessThanOrEqualTo(2.0));
+      expect(
+        (kcalRect.right - waterTargetRect.right).abs(),
+        lessThanOrEqualTo(2.0),
+      );
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      // 2) Check WaterScreen aligned ml capacity & non-wrapping buttons.
+      await tester.tap(find.text('Air'));
+      await tester.pumpAndSettle();
+
+      final intakeRect = tester.getRect(find.text('250 ml').first);
+      final targetCapRect = tester.getRect(find.text(' / 2.380 ml'));
+      expect(
+        (intakeRect.bottom - targetCapRect.bottom).abs(),
+        lessThanOrEqualTo(6.0),
+      );
+
+      final btn250Rect = tester.getRect(find.text('+250 ml'));
+      final btn500Rect = tester.getRect(find.text('+500 ml'));
+      final btnOtherRect = tester.getRect(find.text('Lainnya'));
+      expect(btn250Rect.height, lessThanOrEqualTo(24));
+      expect(btn500Rect.height, lessThanOrEqualTo(24));
+      expect((btn250Rect.center.dy - btn500Rect.center.dy).abs(), lessThan(4));
+      expect(
+        (btn250Rect.center.dy - btnOtherRect.center.dy).abs(),
+        lessThan(4),
+      );
+    },
+  );
+
+  testWidgets(
+    'QA in-app foreground notification banner shows in main UI and records to Notifikasi inbox',
+    (tester) async {
+      final backend = _FakeBackend();
+      await _pumpApp(tester, backend);
+
+      // Simulate receiving a push/alert while user is on the main app UI.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(YukDietApp)),
+      );
+      await container
+          .read(notificationInboxControllerProvider.notifier)
+          .pushIncoming(
+            title: 'Waktunya minum air!',
+            body: 'Yuk minum 250 ml agar hidrasimu terjaga.',
+            route: '/water',
+            source: 'Lokal',
+          );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Floating banner appears directly inside the main UI.
+      expect(find.text('Waktunya minum air!'), findsOneWidget);
+      expect(
+        find.text('Yuk minum 250 ml agar hidrasimu terjaga.'),
+        findsOneWidget,
+      );
+
+      // Dismiss banner cleanly and verify Bell opens Inbox showing the item.
+      await tester.tap(find.bySemanticsLabel('Tutup notifikasi'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Notifikasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Waktunya minum air!'), findsOneWidget);
+
+      await tester.tap(find.text('Waktunya minum air!'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hidrasi Harian'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'QA narrow phone 320x640 with 1.3x text scale: Login & NotificationPermission & Dashboard do not overflow',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -775,6 +896,22 @@ void main() {
       final backendSigned = _FakeBackend();
       await _pumpApp(tester, backendSigned, signedIn: true, hasProfile: true);
       expect(find.text('Rikzan'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Notifikasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notifikasi'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Pengaturan akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Target Harian Aktif'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Air'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hidrasi Harian'), findsOneWidget);
     },
   );
 }

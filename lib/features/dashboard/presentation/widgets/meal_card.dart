@@ -23,76 +23,76 @@ class MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dismissible(
-      key: ValueKey('food-${entry.id}'),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDelete(),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.dangerBg,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: const Icon(
-          Icons.delete_outline_rounded,
-          color: AppColors.danger,
-        ),
-      ),
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            IconBadge(
-              icon: _mealIcon(entry.mealType),
-              backgroundColor: AppColors.primaryTint,
-              foregroundColor: AppColors.primaryDeep,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          entry.mealType.labelId,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.label(
-                            color: AppColors.primaryDeep,
-                          ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          IconBadge(
+            icon: _mealIcon(entry.mealType),
+            backgroundColor: AppColors.primaryTint,
+            foregroundColor: AppColors.primaryDeep,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        entry.mealType.labelId,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label(
+                          color: AppColors.primaryDeep,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        AppFormatters.shortTime(entry.loggedAt),
-                        style: AppTextStyles.bodySm(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    entry.rawInputText,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.titleSm(),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'K ${AppFormatters.grams(entry.totalCarbsG)}  P ${AppFormatters.grams(entry.totalProteinG)}  L ${AppFormatters.grams(entry.totalFatG)}',
-                    style: AppTextStyles.bodySm(),
-                  ),
-                ],
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      AppFormatters.shortTime(entry.loggedAt),
+                      style: AppTextStyles.bodySm(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  entry.rawInputText,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.titleSm(),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'K ${AppFormatters.grams(entry.totalCarbsG)}  P ${AppFormatters.grams(entry.totalProteinG)}  L ${AppFormatters.grams(entry.totalFatG)}',
+                  style: AppTextStyles.bodySm(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                AppFormatters.kcal(entry.totalCalories),
+                style: AppTextStyles.titleSm(),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              AppFormatters.kcal(entry.totalCalories),
-              style: AppTextStyles.titleSm(),
-            ),
-          ],
-        ),
+              IconButton(
+                tooltip: 'Hapus catatan makan',
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.textSecondary,
+                  size: 18,
+                ),
+                onPressed: onDelete,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

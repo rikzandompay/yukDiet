@@ -212,23 +212,7 @@ impl FcmService {
         let mut sent = 0usize;
 
         for (token,) in tokens {
-            let payload = json!({
-                "message": {
-                    "token": token,
-                    "notification": {
-                        "title": title,
-                        "body": body,
-                    },
-                    "data": {
-                        "route": route,
-                    },
-                    "android": {
-                        "notification": {
-                            "channel_id": "fcm_updates",
-                        }
-                    }
-                }
-            });
+            let payload = build_fcm_message_payload(&token, title, body, route);
 
             let res = self
                 .http
@@ -263,6 +247,35 @@ impl FcmService {
 
         Ok(sent)
     }
+}
+
+pub fn build_fcm_message_payload(
+    token: &str,
+    title: &str,
+    body: &str,
+    route: &str,
+) -> serde_json::Value {
+    json!({
+        "message": {
+            "token": token,
+            "notification": {
+                "title": title,
+                "body": body,
+            },
+            "data": {
+                "route": route,
+            },
+            "android": {
+                "priority": "high",
+                "notification": {
+                    "channel_id": "fcm_updates_v2",
+                    "notification_priority": "PRIORITY_MAX",
+                    "visibility": "PUBLIC",
+                    "sound": "default",
+                }
+            }
+        }
+    })
 }
 
 pub fn build_google_jwt_assertion(
@@ -337,5 +350,33 @@ mod tests {
         };
         let res = build_google_jwt_assertion(&sa, 1_700_000_000);
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_build_fcm_payload_sets_high_priority_public_and_v2_channel() {
+        let payload = build_fcm_message_payload(
+            "dev-token-1",
+            "Waktunya makan siang!",
+            "Catat menumu.",
+            "/log-food",
+        );
+        assert_eq!(payload["message"]["token"], "dev-token-1");
+        assert_eq!(payload["message"]["android"]["priority"], "high");
+        assert_eq!(
+            payload["message"]["android"]["notification"]["channel_id"],
+            "fcm_updates_v2"
+        );
+        assert_eq!(
+            payload["message"]["android"]["notification"]["notification_priority"],
+            "PRIORITY_MAX"
+        );
+        assert_eq!(
+            payload["message"]["android"]["notification"]["visibility"],
+            "PUBLIC"
+        );
+        assert_eq!(
+            payload["message"]["android"]["notification"]["sound"],
+            "default"
+        );
     }
 }

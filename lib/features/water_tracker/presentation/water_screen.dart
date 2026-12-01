@@ -122,14 +122,25 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
                       children: [
                         _WaterGlass(ratio: ratio, reduceMotion: reduceMotion),
                         const SizedBox(height: AppSpacing.lg),
-                        Text(
-                          AppFormatters.ml(totalMl),
-                          style: AppTextStyles.displayMd(),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'dari target ${AppFormatters.ml(targetWaterMl)}',
-                          style: AppTextStyles.bodySm(),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                AppFormatters.ml(totalMl),
+                                style: AppTextStyles.displayMd(),
+                              ),
+                              Text(
+                                ' / ${AppFormatters.ml(targetWaterMl)}',
+                                style: AppTextStyles.titleSm(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.xl),
                         Row(
@@ -142,8 +153,19 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppColors.waterTint,
                                   foregroundColor: AppColors.water,
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                  ),
                                 ),
-                                child: const Text('+250 ml'),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '+250 ml',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -155,16 +177,42 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppColors.primary,
                                   foregroundColor: AppColors.onPrimary,
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                  ),
                                 ),
-                                child: const Text('+500 ml'),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '+500 ml',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
-                            OutlinedButton(
-                              onPressed: _submitting
-                                  ? null
-                                  : _openCustomAmountDialog,
-                              child: const Text('Lainnya'),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _submitting
+                                    ? null
+                                    : _openCustomAmountDialog,
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                  ),
+                                ),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Lainnya',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),
