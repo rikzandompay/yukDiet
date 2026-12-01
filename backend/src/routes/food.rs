@@ -185,16 +185,29 @@ pub async fn analyze_food(
     }
 
     // 2. Reservasi slot kuota AI sebelum memanggil Gemini agar kebal race condition (TOCTOU)
-    sqlx::query("INSERT INTO public.ai_usage_logs (user_id) VALUES ($1)")
-        .bind(auth.user_id)
-        .execute(&state.pool)
-        .await?;
+    let usage_id: Uuid =
+        sqlx::query_scalar("INSERT INTO public.ai_usage_logs (user_id) VALUES ($1) RETURNING id")
+            .bind(auth.user_id)
+            .fetch_one(&state.pool)
+            .await?;
 
-    // 3. Panggil Gemini AI melalui GeminiService
-    let mut analysis = state
+    // 3. Panggil Gemini AI melalui GeminiService (rollback slot bila upstream down)
+    let mut analysis = match state
         .gemini
         .analyze_food(&req.meal_type, raw_text, &rem_ctx)
-        .await?;
+        .await
+    {
+        Ok(res) => res,
+        Err(err) => {
+            if matches!(err, AppError::Upstream(_)) {
+                let _ = sqlx::query("DELETE FROM public.ai_usage_logs WHERE id = $1")
+                    .bind(usage_id)
+                    .execute(&state.pool)
+                    .await;
+            }
+            return Err(err);
+        }
+    };
 
     // Hitung ulang quotaWarning secara deterministik di server
     let cal_after = consumed.0 as i32 + analysis.summary.total_calories;

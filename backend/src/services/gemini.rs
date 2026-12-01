@@ -100,29 +100,52 @@ impl GeminiService {
             f = ctx.remaining_fat_g,
         );
 
-        // Coba maksimal 2 kali (1x retry bila JSON tidak valid atau spike sementara)
-        for attempt in 0..2 {
-            match self.call_once(&user_prompt).await {
+        // Rantai fallback model Flash agar tahan gangguan 503/high-demand sementara
+        let mut candidates: Vec<String> = vec![self.model.clone()];
+        for fallback in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"] {
+            if !candidates.iter().any(|m| m == fallback) {
+                candidates.push(fallback.to_string());
+            }
+        }
+
+        let mut last_err = AppError::Upstream(
+            "Layanan AI sedang sibuk. Gunakan Input Manual sementara.".to_string(),
+        );
+
+        for (idx, model_name) in candidates.iter().enumerate() {
+            let timeout = if idx == 0 {
+                Duration::from_secs(10)
+            } else {
+                Duration::from_secs(12)
+            };
+
+            match self.call_once(model_name, &user_prompt, timeout).await {
                 Ok(result) => return Ok(result),
-                Err(err) => {
-                    if attempt == 1 {
-                        return Err(err);
+                Err(AppError::AiInvalidResponse(_)) => {
+                    // 1x retry di model yang sama bila JSON tidak valid
+                    match self.call_once(model_name, &user_prompt, timeout).await {
+                        Ok(result) => return Ok(result),
+                        Err(e) => last_err = e,
                     }
-                    tokio::time::sleep(Duration::from_millis(800)).await;
+                }
+                Err(err) => {
+                    tracing::warn!(model = %model_name, "Gemini model fallback triggered");
+                    last_err = err;
                 }
             }
         }
 
-        Err(AppError::AiInvalidResponse(
-            "Respons AI tidak dapat diproses. Silakan coba lagi atau gunakan Input Manual."
-                .to_string(),
-        ))
+        Err(last_err)
     }
 
-    async fn call_once(&self, user_prompt: &str) -> Result<FoodAnalysisResultDto, AppError> {
+    async fn call_once(
+        &self,
+        model_name: &str,
+        user_prompt: &str,
+        timeout: Duration,
+    ) -> Result<FoodAnalysisResultDto, AppError> {
         let url = format!(
-            "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
-            self.model
+            "https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
         );
 
         let system_prompt = "Kamu adalah ahli gizi digital (AI Nutritionist) yang ahli dalam kuliner Indonesia dan program defisit kalori untuk penurunan berat badan.\n\
@@ -154,7 +177,7 @@ Tugasmu:\n\
             .http
             .post(url)
             .header("x-goog-api-key", &self.api_key)
-            .timeout(Duration::from_secs(25))
+            .timeout(timeout)
             .json(&req_body)
             .send()
             .await
@@ -163,6 +186,8 @@ Tugasmu:\n\
             })?;
 
         if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            tracing::warn!(model = %model_name, status, "Gemini HTTP non-success");
             return Err(AppError::Upstream(
                 "Layanan AI sedang sibuk. Gunakan Input Manual sementara.".to_string(),
             ));

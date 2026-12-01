@@ -7,6 +7,7 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/errors/app_exceptions.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/google_g_icon.dart';
 import 'auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -60,28 +61,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: 68,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryTint,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.outline),
-                  ),
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    fit: BoxFit.contain,
-                  ),
+              Center(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 170,
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text('Masuk ke yukDiet', style: AppTextStyles.displayMd()),
+              Text(
+                'Masuk ke yukDiet',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.displayMd(),
+              ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Satu akun Google untuk menyimpan progres kalori, hidrasi, berat badan, dan jadwal pengingatmu.',
+                textAlign: TextAlign.center,
                 style: AppTextStyles.bodyMd(color: AppColors.textSecondary),
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -155,19 +151,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
-                            width: 26,
-                            height: 26,
+                            width: 28,
+                            height: 28,
                             decoration: const BoxDecoration(
                               color: AppColors.surface,
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              'G',
-                              style: AppTextStyles.titleSm(
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
+                            child: const GoogleGIcon(size: 16),
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
