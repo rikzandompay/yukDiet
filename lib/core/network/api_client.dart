@@ -13,12 +13,12 @@ class ApiConfig {
 
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+    defaultValue: 'https://yukdiet-api-production.up.railway.app',
   );
 
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '',
+    defaultValue: '366787672271-pog7l2600s69t0li8ovn94vi2fp2cvk4.apps.googleusercontent.com',
   );
 }
 
@@ -104,7 +104,7 @@ class ApiClient {
         case 'GET':
           response = await _client
               .get(uri, headers: headers)
-              .timeout(const Duration(seconds: 25));
+              .timeout(const Duration(seconds: 12));
         case 'POST':
           response = await _client
               .post(uri, headers: headers, body: encoded)
@@ -112,11 +112,11 @@ class ApiClient {
         case 'PUT':
           response = await _client
               .put(uri, headers: headers, body: encoded)
-              .timeout(const Duration(seconds: 25));
+              .timeout(const Duration(seconds: 12));
         case 'DELETE':
           response = await _client
               .delete(uri, headers: headers)
-              .timeout(const Duration(seconds: 25));
+              .timeout(const Duration(seconds: 12));
         default:
           throw const ServerException();
       }

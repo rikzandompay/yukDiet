@@ -33,27 +33,40 @@ pub async fn get_dashboard(
     auth: AuthUser,
     Query(query): Query<DashboardQuery>,
 ) -> Result<Json<DashboardResponseDto>, AppError> {
-    let p_row: (Uuid, Option<String>, String, NaiveDate, f64, f64, f64, f64, String, String) =
-        sqlx::query_as(
-            "SELECT user_id, full_name, gender, birth_date, height_cm, current_weight_kg,
-                    target_weight_kg, last_calibrated_kg, activity_level, timezone
-             FROM public.user_profiles
-             WHERE user_id = $1",
-        )
-        .bind(auth.user_id)
-        .fetch_optional(&state.pool)
-        .await?
-        .ok_or_else(|| AppError::NotFound("Profil belum lengkap.".to_string()))?;
+    let profile_fut = sqlx::query_as::<
+        _,
+        (
+            Uuid,
+            Option<String>,
+            String,
+            NaiveDate,
+            f64,
+            f64,
+            f64,
+            f64,
+            String,
+            String,
+        ),
+    >(
+        "SELECT user_id, full_name, gender, birth_date, height_cm, current_weight_kg,
+                target_weight_kg, last_calibrated_kg, activity_level, timezone
+         FROM public.user_profiles
+         WHERE user_id = $1",
+    )
+    .bind(auth.user_id)
+    .fetch_optional(&state.pool);
 
-    let t_row: (Uuid, i32, i32, i32, i32, i32, i32, i32) = sqlx::query_as(
+    let target_fut = sqlx::query_as::<_, (Uuid, i32, i32, i32, i32, i32, i32, i32)>(
         "SELECT id, bmr, tdee, target_calories, target_carbs_g, target_protein_g, target_fat_g, target_water_ml
          FROM public.daily_targets
          WHERE user_id = $1 AND is_active = TRUE
          LIMIT 1",
     )
     .bind(auth.user_id)
-    .fetch_one(&state.pool)
-    .await?;
+    .fetch_one(&state.pool);
+
+    let (p_row_opt, t_row) = tokio::try_join!(profile_fut, target_fut)?;
+    let p_row = p_row_opt.ok_or_else(|| AppError::NotFound("Profil belum lengkap.".to_string()))?;
 
     let tz: chrono_tz::Tz = p_row.9.parse().unwrap_or(chrono_tz::Asia::Jakarta);
     let tz_name = tz.name();
@@ -65,22 +78,107 @@ pub async fn get_dashboard(
         return Err(AppError::Validation("Tanggal di luar rentang yang diizinkan.".to_string()));
     }
     let (day_start, day_end) = local_day_bounds(tz, selected_date);
+    let days_from_monday = selected_date.weekday().num_days_from_monday() as i64;
+    let week_start_date = selected_date - Duration::days(days_from_monday);
+    let week_end_date = week_start_date + Duration::days(6);
+    let (week_start_utc, _) = local_day_bounds(tz, week_start_date);
+    let (_, week_end_utc) = local_day_bounds(tz, week_end_date);
+    let (streak_start_utc, _) = local_day_bounds(tz, today_local - Duration::days(60));
+    let (today_start_utc, today_end_utc) = local_day_bounds(tz, today_local);
 
-    // Log makanan hari terpilih (dibatasi 100 entri per hari)
-    let food_rows: Vec<(Uuid, String, String, i32, f64, f64, f64, Option<String>, Value, DateTime<Utc>)> =
-        sqlx::query_as(
-            "SELECT id, meal_type, raw_input_text, total_calories, total_carbs_g,
-                    total_protein_g, total_fat_g, ai_advice, items_json, logged_at
-             FROM public.food_logs
-             WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3
-             ORDER BY logged_at ASC
-             LIMIT 100",
-        )
-        .bind(auth.user_id)
-        .bind(day_start)
-        .bind(day_end)
-        .fetch_all(&state.pool)
-        .await?;
+    let food_fut = sqlx::query_as::<
+        _,
+        (
+            Uuid,
+            String,
+            String,
+            i32,
+            f64,
+            f64,
+            f64,
+            Option<String>,
+            Value,
+            DateTime<Utc>,
+        ),
+    >(
+        "SELECT id, meal_type, raw_input_text, total_calories, total_carbs_g,
+                total_protein_g, total_fat_g, ai_advice, items_json, logged_at
+         FROM public.food_logs
+         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3
+         ORDER BY logged_at ASC
+         LIMIT 100",
+    )
+    .bind(auth.user_id)
+    .bind(day_start)
+    .bind(day_end)
+    .fetch_all(&state.pool);
+
+    let water_fut = sqlx::query_scalar::<_, i64>(
+        "SELECT COALESCE(SUM(amount_ml), 0)
+         FROM public.water_logs
+         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3",
+    )
+    .bind(auth.user_id)
+    .bind(day_start)
+    .bind(day_end)
+    .fetch_one(&state.pool);
+
+    let week_dates_fut = sqlx::query_scalar::<_, NaiveDate>(
+        "SELECT DISTINCT (logged_at AT TIME ZONE $4)::date AS d
+         FROM public.food_logs
+         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3
+         ORDER BY d ASC
+         LIMIT 7",
+    )
+    .bind(auth.user_id)
+    .bind(week_start_utc)
+    .bind(week_end_utc)
+    .bind(tz_name)
+    .fetch_all(&state.pool);
+
+    let streak_dates_fut = sqlx::query_scalar::<_, NaiveDate>(
+        "SELECT DISTINCT (logged_at AT TIME ZONE $4)::date AS d
+         FROM public.food_logs
+         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3
+         LIMIT 61",
+    )
+    .bind(auth.user_id)
+    .bind(streak_start_utc)
+    .bind(today_end_utc)
+    .bind(tz_name)
+    .fetch_all(&state.pool);
+
+    let workout_fut = sqlx::query_as::<_, (Uuid, String, String, String, i32, i32, DateTime<Utc>)>(
+        "SELECT id, workout_key, workout_title, category, duration_minutes,
+                estimated_calories_burned, completed_at
+         FROM public.workout_logs
+         WHERE user_id = $1 AND completed_at >= $2 AND completed_at < $3
+         ORDER BY completed_at DESC
+         LIMIT 50",
+    )
+    .bind(auth.user_id)
+    .bind(week_start_utc)
+    .bind(week_end_utc)
+    .fetch_all(&state.pool);
+
+    let ai_quota_fut = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM public.ai_usage_logs
+         WHERE user_id = $1 AND created_at >= $2 AND created_at < $3",
+    )
+    .bind(auth.user_id)
+    .bind(today_start_utc)
+    .bind(today_end_utc)
+    .fetch_one(&state.pool);
+
+    let (food_rows, water_ml, logged_dates_week, recent_dates, workout_rows, used_ai) =
+        tokio::try_join!(
+            food_fut,
+            water_fut,
+            week_dates_fut,
+            streak_dates_fut,
+            workout_fut,
+            ai_quota_fut,
+        )?;
 
     let mut consumed_calories = 0i32;
     let mut consumed_carbs_g = 0.0f64;
@@ -108,55 +206,6 @@ pub async fn get_dashboard(
         });
     }
 
-    // Air minum hari terpilih
-    let water_ml: i64 = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(amount_ml), 0)
-         FROM public.water_logs
-         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3",
-    )
-    .bind(auth.user_id)
-    .bind(day_start)
-    .bind(day_end)
-    .fetch_one(&state.pool)
-    .await?;
-
-    // Minggu (Senin..Minggu) untuk WeekStrip & Workout logs
-    let days_from_monday = selected_date.weekday().num_days_from_monday() as i64;
-    let week_start_date = selected_date - Duration::days(days_from_monday);
-    let week_end_date = week_start_date + Duration::days(6);
-    let (week_start_utc, _) = local_day_bounds(tz, week_start_date);
-    let (_, week_end_utc) = local_day_bounds(tz, week_end_date);
-
-    let logged_dates_week: Vec<NaiveDate> = sqlx::query_scalar(
-        "SELECT DISTINCT (logged_at AT TIME ZONE $4)::date AS d
-         FROM public.food_logs
-         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3
-         ORDER BY d ASC
-         LIMIT 7",
-    )
-    .bind(auth.user_id)
-    .bind(week_start_utc)
-    .bind(week_end_utc)
-    .bind(tz_name)
-    .fetch_all(&state.pool)
-    .await?;
-
-    // Hitung streak 60 hari terakhir langsung di SQL
-    let (streak_start_utc, _) = local_day_bounds(tz, today_local - Duration::days(60));
-    let (_, today_end_utc) = local_day_bounds(tz, today_local);
-    let recent_dates: Vec<NaiveDate> = sqlx::query_scalar(
-        "SELECT DISTINCT (logged_at AT TIME ZONE $4)::date AS d
-         FROM public.food_logs
-         WHERE user_id = $1 AND logged_at >= $2 AND logged_at < $3
-         LIMIT 61",
-    )
-    .bind(auth.user_id)
-    .bind(streak_start_utc)
-    .bind(today_end_utc)
-    .bind(tz_name)
-    .fetch_all(&state.pool)
-    .await?;
-
     let logged_recent: HashSet<NaiveDate> = recent_dates.into_iter().collect();
     let mut streak_days = 0i32;
     let mut cursor = if logged_recent.contains(&today_local) {
@@ -168,22 +217,6 @@ pub async fn get_dashboard(
         streak_days += 1;
         cursor -= Duration::days(1);
     }
-
-    // Workout logs minggu berjalan
-    let workout_rows: Vec<(Uuid, String, String, String, i32, i32, DateTime<Utc>)> =
-        sqlx::query_as(
-            "SELECT id, workout_key, workout_title, category, duration_minutes,
-                    estimated_calories_burned, completed_at
-             FROM public.workout_logs
-             WHERE user_id = $1 AND completed_at >= $2 AND completed_at < $3
-             ORDER BY completed_at DESC
-             LIMIT 50",
-        )
-        .bind(auth.user_id)
-        .bind(week_start_utc)
-        .bind(week_end_utc)
-        .fetch_all(&state.pool)
-        .await?;
 
     let workout_logs_week = workout_rows
         .into_iter()
@@ -197,18 +230,6 @@ pub async fn get_dashboard(
             completed_at: r.6,
         })
         .collect();
-
-    // Sisa kuota AI hari ini (berdasarkan timezone pengguna)
-    let (today_start_utc, today_end_utc) = local_day_bounds(tz, today_local);
-    let used_ai: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM public.ai_usage_logs
-         WHERE user_id = $1 AND created_at >= $2 AND created_at < $3",
-    )
-    .bind(auth.user_id)
-    .bind(today_start_utc)
-    .bind(today_end_utc)
-    .fetch_one(&state.pool)
-    .await?;
 
     let quota_warning = should_warn_quota(
         t_row.3,

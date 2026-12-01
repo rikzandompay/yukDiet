@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -48,19 +50,33 @@ class AuthRepository {
       return null;
     }
 
+    final cachedJson = _storage.getUserJson();
+    if (cachedJson != null) {
+      unawaited(_syncSessionInBackground());
+      return AuthUser.fromJson(cachedJson);
+    }
+
     try {
       final json = await _apiClient.get('/api/v1/auth/me');
       final user = AuthUser.fromJson(json as Map<String, dynamic>);
       await _storage.saveUserJson(user.toJson());
-      await _fcmService.syncDeviceToken();
+      unawaited(_fcmService.syncDeviceToken());
       return user;
     } on AuthException {
       await _storage.clearSession();
       return null;
     } catch (_) {
-      final cached = _storage.getUserJson();
-      return cached != null ? AuthUser.fromJson(cached) : null;
+      return null;
     }
+  }
+
+  Future<void> _syncSessionInBackground() async {
+    try {
+      final json = await _apiClient.get('/api/v1/auth/me');
+      final user = AuthUser.fromJson(json as Map<String, dynamic>);
+      await _storage.saveUserJson(user.toJson());
+      await _fcmService.syncDeviceToken();
+    } catch (_) {}
   }
 
   Future<AuthUser> signInWithGoogle() async {
